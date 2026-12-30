@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proeza</title>
+<meta name="description" content="Entrena hacia retos concretos, con una base de fuerza.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<meta name="theme-color" content="#e7c792">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Proeza">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Gabarito:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app" aria-live="off">
+  <section class="muro arranque"><div class="col"><h1>Proeza</h1><p id="carga">Cargando tu árbol…</p></div></section>
+</div>
+<nav id="nav" hidden aria-label="Secciones"></nav>
+<div id="reloj" hidden role="timer"></div>
+<dialog id="hoja" aria-label="Detalle"></dialog>
+<div id="aviso" role="status"></div>
+<script src="datos.js"></script>
+<script src="arbol-pos.js"></script>
+<script src="motor.js"></script>
+<script src="movil.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
