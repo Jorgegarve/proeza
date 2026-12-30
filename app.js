@@ -236,6 +236,8 @@ function vCiclo(w) {
   return `<div class="fila entre ajusta"><p class="crece" style="flex-basis:220px">${c.desc ? '<b>Semana de descarga.</b> Mismo peso y la mitad de series.' : '<b>Semana 6 de 6,</b> sin descarga.'}</p><button class="bt dos" data-a="descarga" data-s="${c.desc ? w.C.lun : ''}">${c.desc ? 'Entrenar normal' : 'Hacer descarga'}</button></div>`;
 }
 /* Todos los días de entrenamiento de la semana, de un vistazo. */
+/* Lo que se practica fuera del gimnasio para un reto acrobático. */
+const fuera = (f, have) => frontera(f, have).flatMap(x => RETO[x].ejs).filter(q => EJ[q.e].eq === 'sitio' && !conMaterial(S, q.e)).map(q => { const e = EJ[q.e]; return `${e.n.toLowerCase()}, ${e.s} × ${e.lo} a ${e.hi}${e.u === 's' ? ' s' : ''}`; }).filter((x, i, a) => a.indexOf(x) === i).join('; ');
 function vEntera(w) {
   const ds = w.dias.filter(d => d.plan || d.ses.length); if (!ds.length) return '<p class="sub">Esta semana no queda ningún entrenamiento.</p>';
   return `<div class="entera">${ds.map(d => { const its = d.ses.length ? d.ses.flatMap(s => s.items.filter(i => hechos(i).length)) : d.plan.items;
@@ -259,7 +261,7 @@ function vHoy() {
   <section class="bloque pila"><div class="fila entre ajusta"><h2>${v.sig ? 'La semana que viene' : 'Tu semana entera'}</h2><button class="bt liso" data-a="sem" data-s="${v.sig ? 0 : 1}">${v.sig ? 'Ver esta' : 'Ver la siguiente'}</button></div>${vEntera(w)}</section></div>
   <div class="col">
   ${listos.length ? `<section class="bloque pila"><h2>Listo para intentarlo</h2><p class="sub">Tus registros dicen que puede salir. Calienta, graba y valida.</p>${listos.map(r => `<div class="fila"><button class="enlace crece" style="border:0" data-a="reto" data-id="${r.id}">${icono(r, estado(r.id, have))}<b>${h(r.n)}</b></button><button class="bt" data-a="validar" data-id="${r.id}">Subir vídeo</button></div>`).join('')}</section>` : ''}
-  ${sinMat.length ? `<section class="bloque pila">${sinMat.map(f => `<p><b>${h(RETO[f].n)}</b> necesita material que no has marcado: ${[...new Set(frontera(f, have).flatMap(x => RETO[x].ejs.map(q => EJ[q.e].eq)).filter(Boolean))].map(m => MATERIAL[m].toLowerCase()).join(' o ')}.</p>`).join('')}<button class="bt dos" data-a="tab" data-t="perfil">Cambiar material</button></section>` : ''}
+  ${sinMat.length ? `<section class="bloque pila">${sinMat.map(f => fuera(f, have) ? `<p><b>${h(RETO[f].n)}</b> no entra en la rutina porque necesita espacio. Practícalo fuera del gimnasio, en césped o colchoneta: ${h(fuera(f, have))}.</p>` : `<p><b>${h(RETO[f].n)}</b> necesita material que no has marcado: ${[...new Set(frontera(f, have).flatMap(x => RETO[x].ejs.map(q => EJ[q.e].eq)).filter(Boolean))].map(m => MATERIAL[m].toLowerCase()).join(' o ')}.</p>`).join('')}<button class="bt dos" data-a="tab" data-t="perfil">Cambiar material</button></section>` : ''}
   <section class="bloque pila"><h2>Equilibrio de la semana</h2><p class="sub">Series hechas en oscuro, previstas en claro.</p><div>${porGrupos(w).map(g => `<div class="barra"><span>${g.g}</span><span class="pista"><i class="pre" style="width:${Math.min(100, g.previsto / g.obj * 100)}%"></i><i class="ya" style="width:${Math.min(100, g.hecho / g.obj * 100)}%"></i></span><span>${g.hecho} de ${g.obj}</span></div>`).join('')}</div></section>
   </div></div>`;
 }
@@ -316,7 +318,8 @@ function vLogros() {
 const bSemana = p => `<div class="pila"><h3>Qué pesa más</h3><div class="chs">${Object.entries(MODOS).map(([k, m]) => `<button class="ch" data-a="pmodo" data-m="${k}" aria-pressed="${p.modo === k}">${m.n}</button>`).join('')}</div><p class="sub chico">${MODOS[p.modo].d}</p></div>
 <div class="pila"><h3>Días que entrenas</h3><div class="chs">${DIAS.map((d, i) => `<button class="ch" data-a="pdia" data-d="${i}" aria-pressed="${p.dias.includes(i)}">${d}</button>`).join('')}</div></div>
 <div class="pila"><h3>Tiempo por sesión</h3><div class="chs">${[30, 45, 60, 75, 90].map(m => `<button class="ch" data-a="pmin" data-m="${m}" aria-pressed="${p.mins === m}">${m} min</button>`).join('')}</div></div>
-<div class="pila"><h3>Material a mano</h3><div class="chs">${Object.entries(MATERIAL).map(([k, n]) => `<button class="ch" data-a="pmat" data-m="${k}" aria-pressed="${p.mat.includes(k)}">${n}</button>`).join('')}</div></div>
+<div class="pila"><h3>Piernas</h3><div class="chs"><button class="ch" data-a="ppier" data-v="1" aria-pressed="${!sinPierna(S)}">Entrenarlas</button><button class="ch" data-a="ppier" data-v="" aria-pressed="${sinPierna(S)}">No, ya corro o las hago aparte</button></div></div>
+<div class="pila"><h3>Material a mano</h3><p class="sub chico">Marca solo lo que hay donde entrenas.</p><div class="chs">${Object.entries(MATERIAL).map(([k, n]) => `<button class="ch" data-a="pmat" data-m="${k}" aria-pressed="${p.mat.includes(k)}">${n}</button>`).join('')}</div></div>
 <div class="pila"><label for="peso">Tu peso en kg</label><div class="paso pkg"><button data-a="mipeso" data-s="-0.5" data-rep aria-label="Menos">−</button><input id="peso" type="text" inputmode="decimal" autocomplete="off" value="${co(p.peso)}"><button data-a="mipeso" data-s="0.5" data-rep aria-label="Más">+</button></div><p class="sub chico">Sirve para calcular los retos de fuerza relativos a tu peso.</p></div>`;
 function bSabe(have) {
   return ESCALERAS.map(([n, ids, et], k) => { let alto = -1; ids.forEach((x, i) => { if (have.has(x)) alto = i; });
@@ -537,7 +540,7 @@ const A = {
   pdia: d => { const n = toggle(S.perfil.dias, +d.d).sort(); if (!n.length) return avisa('Deja al menos un día.'); S.perfil.dias = n; guardaPerfil(); pinta(); },
   pmodo: d => { S.perfil.modo = d.m; guardaPerfil(); pinta(); },
   descarga: d => { S.perfil.sinDescarga = d.s || null; guardaPerfil(); pinta(); },
-  pmin: d => { S.perfil.mins = +d.m; guardaPerfil(); pinta(); }, pmat: d => { S.perfil.mat = toggle(S.perfil.mat, d.m); guardaPerfil(); pinta(); }, pevi: d => { S.perfil.evitar = toggle(S.perfil.evitar || [], d.p); guardaPerfil(); pinta(); },
+  pmin: d => { S.perfil.mins = +d.m; guardaPerfil(); pinta(); }, ppier: d => { const r = (S.perfil.evitar || []).filter(x => x !== 'ro' && x !== 'ca'); S.perfil.evitar = d.v ? r : [...r, 'ro', 'ca']; guardaPerfil(); pinta(); }, pmat: d => { S.perfil.mat = toggle(S.perfil.mat, d.m); guardaPerfil(); pinta(); }, pevi: d => { S.perfil.evitar = toggle(S.perfil.evitar || [], d.p); guardaPerfil(); pinta(); },
   atras: () => { ui.paso--; pinta(true); }, sigue: () => { if (ui.paso < 2) { ui.paso++; return pinta(true); } if (!S.perfil.foco.length) return avisa('Elige al menos un reto.'); S.perfil.listo = true; ui.tab = 'hoy'; ui.paso = 0; guardaPerfil(); pinta(true); },
   rehacer: () => abre(`<div class="cab muro" style="grid-template-columns:minmax(0,1fr) 44px"><h2>Lo que ya te sale</h2>${X}</div><div class="cuerpo" id="sabeh">${bSabe(dominados(S))}</div>`),
   borralogro: (d, b) => confirma(b, '¿Borrar vídeo y logro para siempre?', async () => { const l = S.logros[d.id]; delete S.logros[d.id]; guardaLogro(d.id); cierra(); pinta(); for (const x of [l.video, l.foto]) if (x && assets) await assets.delete(x).catch(() => { }); }),
@@ -572,7 +575,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'va' || t.id === 'vb') { const x = +t.value; if (t.id === 'va') { clip.a = Math.min(x, clip.b - .5); t.value = clip.a; } else { clip.b = Math.max(x, clip.a + .5); t.value = clip.b; } $('#previa').pause(); $('#previa').currentTime = x; tramo(); }
 });
 document.addEventListener('error', e => { if (e.target.matches?.('.vid img')) e.target.remove(); }, true);
-document.addEventListener('change', e => { const t = e.target; if (t.dataset.traer != null && t.files[0]) { t.files[0].text().then(x => { const d = JSON.parse(x); if (!d?.perfil?.dias) throw 0; carga(d); guardaPerfil(); ui.tab = 'hoy'; ui.paso = 0; pinta(true); avisa('Copia recuperada.'); }).catch(() => avisa('Ese archivo no es una copia de Proeza.')); t.value = ''; return; } if ((t.id === 'graba' || t.id === 'elige') && t.files[0]) cargaVideo(t.dataset.id, t.files[0]); });
+document.addEventListener('change', e => { const t = e.target; if (t.dataset.traer != null && t.files[0]) { t.files[0].text().then(x => { const d = JSON.parse(x); if (!d?.perfil?.dias) throw 0; carga(mezcla(d)); guardaPerfil(); ui.tab = 'hoy'; ui.paso = 0; pinta(true); avisa('Copia recuperada.'); }).catch(() => avisa('Ese archivo no es una copia de Proeza.')); t.value = ''; return; } if ((t.id === 'graba' || t.id === 'elige') && t.files[0]) cargaVideo(t.dataset.id, t.files[0]); });
 let anchoPrevio = innerWidth; addEventListener('resize', () => { if (innerWidth !== anchoPrevio) { anchoPrevio = innerWidth; if (!['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) pinta(); } });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { colores(); dibuja(); }); const mira = new MutationObserver(() => { colores(); dibuja(); }); mira.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); document.fonts?.ready.then(dibuja);
 setInterval(() => { const s = activa(), c = $('#crono'); if (s && c) c.textContent = tiempo(s); }, 15000);
@@ -584,6 +587,12 @@ function sanea(x) {
   const v = VACIO(); const p = { ...v.perfil, ...(x.perfil || {}) };
   ['foco', 'sabe'].forEach(k => p[k] = p[k].filter(i => RETO[i]));
   return { perfil: p, logros: x.logros || {}, sesiones: (x.sesiones || []).map(s => ({ ...s, items: s.items.filter(i => EJ[i.e]) })) };
+}
+/* Recuperar una copia no pisa lo que ya hay en el teléfono: suma sesiones y logros, y conserva los retos elegidos. */
+function mezcla(d) {
+  if (!S.perfil.listo) return d;
+  const ses = new Map((d.sesiones || []).map(s => [s.id, s])); S.sesiones.forEach(s => ses.set(s.id, s));
+  return { perfil: { ...d.perfil, foco: S.perfil.foco.length ? S.perfil.foco : d.perfil.foco }, logros: { ...d.logros, ...S.logros }, sesiones: [...ses.values()] };
 }
 function carga(x) { S = sanea(x); arrancada = true; ui.dv = hoyISO(); pinta(!carga.ya); carga.ya = true; ui.volver = 0; }
 

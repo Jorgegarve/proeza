@@ -19,7 +19,7 @@ const GRUPOS = ['Empuje', 'Tracción', 'Pierna', 'Brazos y detalle', 'Core', 'Fl
 
 const MATERIAL = {
   barra: 'Barra de dominadas', paralelas: 'Paralelas', anillas: 'Anillas',
-  pesas: 'Barra olímpica y discos', mancuernas: 'Mancuernas o kettlebell', maquinas: 'Máquinas y poleas', cardio: 'Remo o máquina de cardio'
+  pesas: 'Barra olímpica y discos', mancuernas: 'Mancuernas o kettlebell', maquinas: 'Máquinas y poleas', cardio: 'Remo o máquina de cardio', sitio: 'Espacio para acrobacias y malabares'
 };
 
 /* id | nombre | patrón | unidad (r reps, s segundos, k reps con kilos, m minutos) | series | desde | hasta | material | indicación */
@@ -118,16 +118,16 @@ tgu|Levantada turca|co|k|3|1|3|mancuernas|Mirada en el peso hasta estar de pie. 
 pin_p|Pino cara a la pared|in|s|5|10|60|-|Pecho a la pared, empuja el suelo y mete costillas.
 pin_t|Toques de hombro en pino|in|r|4|2|10|-|Cara a la pared, pasa el peso de una mano a otra.
 pin_l|Intentos de pino libre|in|s|6|2|20|-|Anota el mejor intento de cada serie.
-pin_c|Caminar en pino|in|s|6|5|20|-|Pasos cortos y hombros activos.
+pin_c|Caminar en pino|in|s|6|5|20|sitio|Pasos cortos y hombros activos.
 pin_1|Pino con peso en un brazo|in|s|5|3|15|-|Piernas abiertas, carga el peso y aligera la otra mano.
 pre_n|Negativas de press a pino|in|r|4|1|4|-|Desde el pino, baja las piernas abiertas muy lento.
 cue|Cuervo|in|s|5|5|30|-|Rodillas en los tríceps y mirada adelantada.
 cab|Pino de cabeza|in|s|4|10|60|-|Triángulo entre manos y cabeza, peso en las manos.
 ant|Pino de antebrazos|in|s|5|5|30|-|Codos al ancho de los hombros.
-vol|Técnica de voltereta lateral|in|r|4|3|6|-|Mano, mano, pie, pie sobre una línea. Por lado.
-kip|Técnica de kip-up|in|r|5|2|5|-|Rueda atrás, dispara las piernas y empuja con las manos.
+vol|Técnica de voltereta lateral|in|r|4|3|6|sitio|Mano, mano, pie, pie sobre una línea. Por lado.
+kip|Técnica de kip-up|in|r|5|2|5|sitio|Rueda atrás, dispara las piernas y empuja con las manos.
 equ|Equilibrio a una pierna con ojos cerrados|in|s|3|10|60|-|Descalzo. Tiempo por lado.
-mal|Práctica de malabares|in|s|5|15|60|-|Lanza en arco a la altura de los ojos.
+mal|Práctica de malabares|in|s|5|15|60|sitio|Lanza en arco a la altura de los ojos.
 isq|Flexión de pie con piernas rectas|fl|s|3|30|60|-|Bisagra de cadera, relaja el cuello.
 jef|Pancake y compresión sentado|fl|s|3|30|60|-|Piernas abiertas, inclina la pelvis, no la espalda.
 psoas|Zancada larga con rodilla en la pared|fl|s|3|30|75|-|Glúteo apretado. Tiempo por lado.
