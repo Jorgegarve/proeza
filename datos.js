@@ -107,6 +107,8 @@ rue|Rueda abdominal de rodillas|co|r|3|4|12|-|Con rueda o un trapo en suelo liso
 rue_p|Rueda abdominal de pie, a la pared|co|r|4|2|6|-|La pared frena la rueda: aléjate poco a poco.
 ls_t|L-sit agrupado|co|s|5|8|25|-|Manos en suelo, sillas o paralelas, hombros abajo.
 ls|L-sit|co|s|5|3|20|-|Rodillas bloqueadas y brazos rectos.
+vup|V-ups|co|r|3|10|20|-|Tumbado, sube a la vez piernas rectas y torso hasta plegarte. Baja con control.
+giro|Giros rusos con kettlebell|co|k|3|10|20|mancuernas|Sentado en equilibrio con los pies en el aire, lleva el peso de lado a lado. Reps por lado.
 com|Compresiones sentado|co|r|3|8|15|-|Sentado con piernas rectas, despega los talones.
 vs|V-sit|co|s|5|2|8|-|Piernas por encima de la cadera y manos en el suelo.
 df_t|Dragon flag agrupado|co|r|4|3|8|-|Solo los hombros apoyados en el banco.
@@ -437,6 +439,8 @@ const BASE = {
   ai: ['cur_pol', 'tri', 'lat', 'gem', 'cur_man'],
   co: ['rod', 'rue', 'plk_l']
 };
+/* Core para quien ya aguanta 1 min de plancha: sustituye al de BASE y arranca con más repeticiones. */
+const CORE_ALTO = ['rue', 'vup', 'giro'];
 const FIJOS = { ev: 1, ai: 4 };                   /* cuántos distintos rotan por patrón; el resto, 2 */
 /* Series semanales de referencia para 4 días de 60 min. 'retos' usa las de PATRONES. */
 const MODOS = {
@@ -494,4 +498,4 @@ const ESCALERAS = [
 /* Retos vistosos para sugerir en la puesta a punto. */
 const SUGERIDOS = ['dom1', 'mu1', 'pinl10', 'pist1', 'lsit10', 'splfd', 'frf3', 'hspu1', 'ban100', 'dl200', 'km5_25', 'puente30', 'df1', 'plt10', 'banf3', 'spll', 'dom_una', 'kipup'];
 
-if (typeof module !== 'undefined') module.exports = { BASE, FIJOS, MODOS, PLACAS, PATRONES, GRUPOS, MATERIAL, EJ, RAMAS, RETO, RETOS, NIVELES, PUNTOS, ESCALERAS, SUGERIDOS };
+if (typeof module !== 'undefined') module.exports = { CORE_ALTO, BASE, FIJOS, MODOS, PLACAS, PATRONES, GRUPOS, MATERIAL, EJ, RAMAS, RETO, RETOS, NIVELES, PUNTOS, ESCALERAS, SUGERIDOS };

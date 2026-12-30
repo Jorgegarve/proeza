@@ -302,7 +302,7 @@ const cuentaSeries = s => `${s.items.reduce((a, i) => a + hechos(i).length, 0)} 
 function vItem(it, i) {
   const ej = EJ[it.e], r = RETO[it.r], rama = r ? r.rama : 'fuerza', sel = ui.sel && ui.sel[0] === i ? ui.sel[1] : null;
   return `<div class="fila entre" style="align-items:start"><div class="pila" style="gap:6px"><h3 style="font-size:21px">${h(ej.n)}</h3><div>${porque(it)}</div></div><span class="gor" style="font-weight:800;font-size:21px;white-space:nowrap;flex:none">${cant(it)}</span></div>
-  <p class="sub">${h(ej.cue)}${it.nota ? ` <b style="color:var(--ink)">${h(it.nota)}</b>` : ''}</p>
+  ${it.tri ? '<p><b>Triserie:</b> una serie de cada uno, seguidas. Descansa al acabar la vuelta.</p>' : ''}<p class="sub">${h(ej.cue)}${it.nota ? ` <b style="color:var(--ink)">${h(it.nota)}</b>` : ''}</p>
   ${ej.u === 'k' ? `<div class="kg"><label for="kg${i}">Peso</label><div class="paso pkg"><button data-a="kilos" data-i="${i}" data-s="-1" data-rep aria-label="Menos peso">−</button><input id="kg${i}" type="text" inputmode="decimal" autocomplete="off" data-kg="${i}" value="${it.kg == null ? '' : co(it.kg)}" placeholder="0"><button data-a="kilos" data-i="${i}" data-s="1" data-rep aria-label="Más peso">+</button></div><span>kg</span></div>` : ''}
   <div class="serie" style="--col:var(--${rama});--sobre:${OSCURA[rama]}">${it.sets.map((v, k) => `<button data-a="serie" data-i="${i}" data-k="${k}" class="${v != null ? 'si' : ''} ${sel === k ? 'sel' : ''}" aria-pressed="${v != null}" aria-label="Serie ${k + 1}: ${v ?? it.obj}">${v ?? it.obj}</button>`).join('')}</div>
   <div class="fila ajusta">${sel != null && it.sets[sel] != null ? `<div class="paso" role="group" aria-label="Ajustar serie ${sel + 1}"><button data-a="menos" data-i="${i}" aria-label="Menos">−</button><b class="num">${it.sets[sel]}${ej.u === 's' ? ' s' : ej.u === 'm' ? ' min' : ''}</b><button data-a="mas" data-i="${i}" aria-label="Más">+</button></div><button class="bt liso" data-a="quita" data-i="${i}">Desmarcar</button>` : ''}
@@ -515,6 +515,8 @@ function cronometra(i) {
   const tic = () => { const q = (Date.now() - ini) / 1000; if (q >= 0 && !sono) { sono = true; pita(); $('#rt').textContent = `Objetivo ${it.obj} s`; } if (q >= it.obj && !meta) { meta = true; pita(1200); } $('#rn').textContent = q < 0 ? Math.ceil(-q) : seg(q); };
   reloj = { ini, t: setInterval(tic, 100) }; tic();
 }
+/* En la triserie solo se descansa al cerrar la vuelta: cuando los tres llevan las mismas series. */
+const pausa = i => { const s = activa(), it = s.items[i], t = s.items.filter(x => x.tri); if (!it.tri || t.length < 2) return it.sets.includes(null) ? descansoDe(EJ[it.e]) : 0; const n = t.map(x => hechos(x).length); return n.every(x => x === n[0]) && t.some(x => x.sets.includes(null)) ? 75 : 0; };
 const descansoDe = ej => ej.p === 'fl' ? 0 : ej.p === 'ai' ? 75 : ej.u === 'k' ? (ej.eq === 'maquinas' ? 120 : 150) : ej.p === 'co' || ej.p === 'ag' || ej.p === 'in' ? 60 : ej.u === 'm' ? 90 : 120;
 
 /* ---------- Acciones ---------- */
@@ -538,13 +540,13 @@ const A = {
   empezar: () => empieza(semana(S, hoyISO()).dias[diaSem(hoyISO())].plan.items),
   adelantar: d => empieza(vistaSemana().w.dias[+d.d].plan.items),
   extra: () => { const it = sesionExtra(S, hoyISO(), 30).items; it.length ? empieza(it) : avisa('Hoy ya has cubierto todo lo que tocaba. Descansa.'); },
-  serie: d => { const it = activa().items[+d.i], k = +d.k; if (it.sets[k] == null) { ponSerie(+d.i, k, it.obj); const q = descansoDe(EJ[it.e]); if (q && it.sets.includes(null)) descanso(q); } else { const a = ui.sel; ui.sel = [+d.i, k]; pintaItem(+d.i); if (a && a[0] !== +d.i) pintaItem(a[0]); } },
+  serie: d => { const it = activa().items[+d.i], k = +d.k; if (it.sets[k] == null) { ponSerie(+d.i, k, it.obj); const q = pausa(+d.i); if (q) descanso(q); } else { const a = ui.sel; ui.sel = [+d.i, k]; pintaItem(+d.i); if (a && a[0] !== +d.i) pintaItem(a[0]); } },
   mas: d => ajusta(+d.i, 1), menos: d => ajusta(+d.i, -1), quita: d => ponSerie(+d.i, ui.sel[1], null),
   /* cambian el valor en el sitio, sin repintar: el botón puede estar mantenido */
   kilos: d => { const s = activa(), it = s.items[+d.i], ej = EJ[it.e], kg = it.kg || 0; it.kg = +d.s > 0 ? sigueKg(ej, kg) : antesKg(ej, kg); $('#kg' + d.i).value = co(it.kg); guardaPronto(s); },
   mipeso: d => { const n = limita(Math.round((S.perfil.peso + +d.s) * 2) / 2, 30, 250); S.perfil.peso = n; $('#peso').value = co(n); clearTimeout(A.tp); A.tp = setTimeout(guardaPerfil, 300); },
   cronometrar: d => cronometra(+d.i),
-  paracrono: d => { const q = Math.floor((Date.now() - reloj.ini) / 1000), i = +d.i, it = activa().items[i], k = it.sets.indexOf(null); paraReloj(); if (q > 0 && k >= 0) { ponSerie(i, k, q); const r = descansoDe(EJ[it.e]); if (r && it.sets.includes(null)) descanso(r); } },
+  paracrono: d => { const q = Math.floor((Date.now() - reloj.ini) / 1000), i = +d.i, it = activa().items[i], k = it.sets.indexOf(null); paraReloj(); if (q > 0 && k >= 0) { ponSerie(i, k, q); const r = pausa(i); if (r) descanso(r); } },
   masdesc: () => { if (reloj?.fin) reloj.fin.x += 30000; }, paradesc: paraReloj,
   cambiar: d => { const s = activa(), i = +d.i, op = alternativas(S, s.items[i], [...s.items.map(x => x.e), ...(s.items[i].ya || [])]); if (!op.length) { if (s.items[i].ya?.length) { s.items[i].ya = []; return A.cambiar(d); } return avisa('No hay otro ejercicio de ese tipo con tu material.'); } const ya = [...(s.items[i].ya || []), s.items[i].e]; s.items[i] = { ...op[0], ya }; pintaItem(i); guardaPronto(s); },
   terminar: () => {

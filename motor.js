@@ -96,6 +96,7 @@ function receta(S, e, meta, have) {
       const m = Math.max(0, ...RETOS.filter(r => have.has(r.id)).flatMap(r => r.ejs.filter(x => x.e === e && x.meta).map(x => x.meta)));
       ini = Math.min(hi, Math.max(lo, Math.round(m * 0.6)));
     }
+    if (ej.p === 'co' && ej.u === 'r' && !meta && have.has('plk60')) ini = Math.max(ini, Math.min(10, Math.round(hi * 0.85)));
     if (ej.u === "s" && ini > 20) ini = redondea(ini, 5);
     return { series: ej.s, obj: ini, kg, nota: ej.u === 'k' && kg == null ? 'Elige un peso con el que te sobren 2 repeticiones.' : 'Primera vez: busca buena técnica.' };
   }
@@ -137,7 +138,7 @@ const listo = (S, r, hoy) => avance(S, r, hoy) >= (r.lift ? 1 : r.ejs[0].meta ? 
 
 /* ---------- Generador ---------- */
 const SUAVES = { in: 1, fl: 1, co: 1, ag: 1, ai: 1 };           /* patrones que toleran días seguidos */
-const coste = (ej, obj, n) => ej.u === 'm' ? n * obj + (n > 1 ? n * 1.5 : 1)
+const costeDe = (ej, obj, n) => ej.u === 'm' ? n * obj + (n > 1 ? n * 1.5 : 1)
   : ej.p === 'fl' ? n * (0.4 + Math.min(obj, 180) / 60 * (/lado/.test(ej.cue) ? 2 : 1) * (ej.u === 's' ? 1 : 0.4))
   : ej.p === 'ai' ? n * 1.7
   : ej.u === 's' || ej.p === 'co' ? n * (1.2 + (ej.u === 's' ? obj / 60 : 0.4)) : n * (ej.u === 'k' ? 2.8 : 2.6);
@@ -153,7 +154,9 @@ function cicloDe(S, f) {
 }
 /* Fijos de la base para un patrón con el material disponible. */
 const sinPierna = S => ['ro', 'ca'].every(p => (S.perfil.evitar || []).includes(p));
-const fijos = (S, p) => (BASE[p] || []).filter(e => conMaterial(S, e) && !(e === 'gem' && sinPierna(S))).slice(0, FIJOS[p] || 2);
+const coreAlto = have => have.has('plk60');
+const baseDe = (p, have) => p === 'co' && coreAlto(have) ? CORE_ALTO : BASE[p] || [];
+const fijos = (S, p, have) => baseDe(p, have).filter(e => conMaterial(S, e) && !(e === 'gem' && sinPierna(S))).slice(0, p === 'co' && coreAlto(have) ? 3 : FIJOS[p] || 2);
 
 function objetivos(S) {
   const p = S.perfil, esc = limita(p.dias.length * p.mins / 240, 0.4, 2), o = {}, extra = modoDe(S).meta && sinPierna(S) ? 1.3 : 1;   /* sin pierna, ese tiempo va al tren superior */
@@ -184,15 +187,15 @@ function generar(S, C, dia, hoy, mins = S.perfil.mins) {
   const total = mins - (mins <= 30 ? 5 : 8), items = [], enSesion = {};
   let resta = total;
   const libre = p => C.obj[p] > 0 && (SUAVES[p] || C.ult[p] !== dia - 1);
-  const pon = (e, meta, r, f, por, tope = 9) => {
-    const ej = EJ[e]; if (items.some(i => i.e === e)) return false;
+  const pon = (e, meta, r, f, por, tope = 9, tri = 0) => {
+    const ej = EJ[e], coste = (a, b, c) => costeDe(a, b, c) * (tri ? 0.55 : 1); if (items.some(i => i.e === e)) return false;
     const rc = receta(S, e, meta, C.have); let n = rc.series, obj = rc.obj;
     if (ej.u === 'm') { const max = Math.floor(total * (por === 'foco' ? 0.6 : 0.35) / n); if (obj > max) obj = max; if (obj < 1 || (n === 1 && obj < 8)) return false; }
     if (C.ciclo.desc && ej.p !== 'in' && ej.p !== 'fl') n = Math.max(2, Math.ceil(n / 2));
     while (n > 2 && (coste(ej, obj, n) > resta || n > tope)) n--;
     if (ej.u === 'm' && n * obj + 1 > resta) return false;
     if (coste(ej, obj, n) > resta + 1) return false;
-    items.push({ e, r: r || null, f: f || null, por, ...(C.ciclo.desc && ej.p !== 'in' && ej.p !== 'fl' ? { desc: 1 } : {}), obj, kg: rc.kg, nota: rc.nota, sets: Array(n).fill(null) });
+    items.push({ e, r: r || null, f: f || null, por, ...(tri ? { tri: 1 } : {}), ...(C.ciclo.desc && ej.p !== 'in' && ej.p !== 'fl' ? { desc: 1 } : {}), obj, kg: rc.kg, nota: rc.nota, sets: Array(n).fill(null) });
     resta -= coste(ej, obj, n);
     enSesion[ej.p] = (enSesion[ej.p] || 0) + 1;
     C.acc[ej.p] += cuenta(ej, n, S, por); C.ult[ej.p] = dia;
@@ -217,8 +220,12 @@ function generar(S, C, dia, hoy, mins = S.perfil.mins) {
     for (const x of ops) if (pon(x.e, x.meta, r, f, 'foco', mins <= 30 ? 3 : conBase && !SUAVES[EJ[x.e].p] ? 4 : 5)) { puestos++; focosHoy.add(f); break; }
   }
 
+  /* Triserie de core, una vez por semana y con nivel: se reserva su tiempo y se añade al final. */
+  const triserie = conBase && coreAlto(C.have) && C.obj.co > 0 && mins >= 45 && !CORE_ALTO.some(e => C.usoEj[e]) ? CORE_ALTO.filter(e => conMaterial(S, e)) : [];
+  const reserva = triserie.length > 1 ? triserie.length * (C.ciclo.desc ? 2 : 3) * 0.9 : 0; resta -= reserva;
+
   /* 2. Equilibrio: se rellena con el patrón que más se está quedando atrás esta semana. */
-  const agotado = {};
+  const agotado = conBase && coreAlto(C.have) && mins >= 45 ? { co: 1 } : {};
   /* cada día se lleva su parte de lo que falta, para no vaciar el final de la semana */
   const quedan = Math.max(1, S.perfil.dias.filter(x => x >= dia).length), series = () => items.reduce((a, it) => a + (it.por === 'base' ? it.sets.length : 0), 0);
   const cupo = Math.ceil(Object.keys(BASE).reduce((a, p) => a + Math.max(0, C.obj[p] - C.acc[p]), 0) / quedan) + 1;
@@ -231,7 +238,7 @@ function generar(S, C, dia, hoy, mins = S.perfil.mins) {
     const p = cand[0].p, ops = [];
     if (conBase && BASE[p]) {
       if (series() >= cupo) break;
-      const usados = fijos(S, p).filter(e => !items.some(it => it.e === e)).sort((a, b) => (C.usoEj[a] || 0) - (C.usoEj[b] || 0));
+      const usados = fijos(S, p, C.have).filter(e => !items.some(it => it.e === e)).sort((a, b) => (C.usoEj[a] || 0) - (C.usoEj[b] || 0));
       if (!usados.some(e => pon(e, null, haciaDe(e, C.have), null, 'base', enSesion[p] ? 3 : 4))) agotado[p] = 1;
       continue;
     }
@@ -248,6 +255,8 @@ function generar(S, C, dia, hoy, mins = S.perfil.mins) {
     for (const o of ops.slice(0, 6)) if (pon(o.x.e, o.x.meta, o.r, o.f, o.f ? 'foco' : 'equilibrio', enSesion[p] ? 3 : 4)) { ok = true; break; }
     if (!ok) agotado[p] = 1;
   }
+
+  if (reserva) { resta += reserva; triserie.forEach(e => pon(e, null, null, null, 'base', 3, 1)); }
 
   const orden = it => { const p = EJ[it.e].p; return p === 'in' ? 1 : p === 'ai' ? 4 : p === 'co' ? 5 : p === 'ag' ? 6 : p === 're' ? 7 : p === 'fl' ? 8 : it.por === 'foco' ? 2 : 3; };
   items.sort((a, b) => orden(a) - orden(b));
@@ -283,7 +292,7 @@ function porGrupos(w) {
 /* Otra opción para el mismo patrón, sin salir de lo que te toca. */
 function alternativas(S, item, usados) {
   const have = dominados(S), p = EJ[item.e].p, visto = new Set(usados), out = [];
-  if (item.por === 'base') (BASE[p] || []).forEach(e => { if (visto.has(e) || !conMaterial(S, e)) return; visto.add(e); const rc = receta(S, e, null, have); out.push({ e, r: haciaDe(e, have), f: null, por: 'base', ...(item.desc ? { desc: 1 } : {}), obj: rc.obj, kg: rc.kg, nota: rc.nota, sets: Array(item.sets.length).fill(null) }); });
+  if (item.por === 'base') [...new Set([...baseDe(p, have), ...(BASE[p] || [])])].forEach(e => { if (visto.has(e) || !conMaterial(S, e)) return; visto.add(e); const rc = receta(S, e, null, have); out.push({ e, r: haciaDe(e, have), f: null, por: 'base', ...(item.tri ? { tri: 1 } : {}), ...(item.desc ? { desc: 1 } : {}), obj: rc.obj, kg: rc.kg, nota: rc.nota, sets: Array(item.sets.length).fill(null) }); });
   RETOS.filter(r => abierto(r, have)).sort((a, b) => a.t - b.t).forEach(r => r.ejs.forEach(x => {
     if (EJ[x.e].p === p && conMaterial(S, x.e) && !visto.has(x.e)) { visto.add(x.e); const rc = receta(S, x.e, x.meta, have); out.push({ e: x.e, r: r.id, f: null, por: 'equilibrio', obj: rc.obj, kg: rc.kg, nota: rc.nota, sets: Array(item.sets.length).fill(null) }); }
   }));
