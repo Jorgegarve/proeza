@@ -277,7 +277,7 @@ function vItem(it, i) {
   const ej = EJ[it.e], r = RETO[it.r], rama = r ? r.rama : 'fuerza', sel = ui.sel && ui.sel[0] === i ? ui.sel[1] : null;
   return `<div class="fila entre" style="align-items:start"><div class="pila" style="gap:6px"><h3 style="font-size:21px">${h(ej.n)}</h3><div>${porque(it)}</div></div><span class="gor" style="font-weight:800;font-size:21px;white-space:nowrap;flex:none">${cant(it)}</span></div>
   <p class="sub">${h(ej.cue)}${it.nota ? ` <b style="color:var(--ink)">${h(it.nota)}</b>` : ''}</p>
-  ${ej.u === 'k' ? `<div class="kg"><label for="kg${i}">Peso</label><input id="kg${i}" type="text" inputmode="decimal" autocomplete="off" data-kg="${i}" value="${it.kg == null ? '' : co(it.kg)}" placeholder="0"><span>kg</span></div>` : ''}
+  ${ej.u === 'k' ? `<div class="kg"><label for="kg${i}">Peso</label><div class="paso pkg"><button data-a="kilos" data-i="${i}" data-s="-1" data-rep aria-label="Menos peso">−</button><input id="kg${i}" type="text" inputmode="decimal" autocomplete="off" data-kg="${i}" value="${it.kg == null ? '' : co(it.kg)}" placeholder="0"><button data-a="kilos" data-i="${i}" data-s="1" data-rep aria-label="Más peso">+</button></div><span>kg</span></div>` : ''}
   <div class="serie" style="--col:var(--${rama});--sobre:${OSCURA[rama]}">${it.sets.map((v, k) => `<button data-a="serie" data-i="${i}" data-k="${k}" class="${v != null ? 'si' : ''} ${sel === k ? 'sel' : ''}" aria-pressed="${v != null}" aria-label="Serie ${k + 1}: ${v ?? it.obj}">${v ?? it.obj}</button>`).join('')}</div>
   <div class="fila ajusta">${sel != null && it.sets[sel] != null ? `<div class="paso" role="group" aria-label="Ajustar serie ${sel + 1}"><button data-a="menos" data-i="${i}" aria-label="Menos">−</button><b class="num">${it.sets[sel]}${ej.u === 's' ? ' s' : ej.u === 'm' ? ' min' : ''}</b><button data-a="mas" data-i="${i}" aria-label="Más">+</button></div><button class="bt liso" data-a="quita" data-i="${i}">Desmarcar</button>` : ''}
   ${ej.u === 's' && it.sets.includes(null) ? `<button class="bt dos" data-a="cronometrar" data-i="${i}">Cronometrar serie</button>` : ''}${!hechos(it).length ? `<button class="bt liso" data-a="cambiar" data-i="${i}">Cambiar ejercicio</button>` : ''}</div>`;
@@ -317,7 +317,7 @@ const bSemana = p => `<div class="pila"><h3>Qué pesa más</h3><div class="chs">
 <div class="pila"><h3>Días que entrenas</h3><div class="chs">${DIAS.map((d, i) => `<button class="ch" data-a="pdia" data-d="${i}" aria-pressed="${p.dias.includes(i)}">${d}</button>`).join('')}</div></div>
 <div class="pila"><h3>Tiempo por sesión</h3><div class="chs">${[30, 45, 60, 75, 90].map(m => `<button class="ch" data-a="pmin" data-m="${m}" aria-pressed="${p.mins === m}">${m} min</button>`).join('')}</div></div>
 <div class="pila"><h3>Material a mano</h3><div class="chs">${Object.entries(MATERIAL).map(([k, n]) => `<button class="ch" data-a="pmat" data-m="${k}" aria-pressed="${p.mat.includes(k)}">${n}</button>`).join('')}</div></div>
-<div class="pila"><label for="peso">Tu peso en kg</label><input id="peso" type="text" inputmode="decimal" autocomplete="off" value="${co(p.peso)}" style="max-width:140px"><p class="sub chico">Sirve para calcular los retos de fuerza relativos a tu peso.</p></div>`;
+<div class="pila"><label for="peso">Tu peso en kg</label><div class="paso pkg"><button data-a="mipeso" data-s="-0.5" data-rep aria-label="Menos">−</button><input id="peso" type="text" inputmode="decimal" autocomplete="off" value="${co(p.peso)}"><button data-a="mipeso" data-s="0.5" data-rep aria-label="Más">+</button></div><p class="sub chico">Sirve para calcular los retos de fuerza relativos a tu peso.</p></div>`;
 function bSabe(have) {
   return ESCALERAS.map(([n, ids, et], k) => { let alto = -1; ids.forEach((x, i) => { if (have.has(x)) alto = i; });
     return `<div class="pila" style="gap:8px"><h3>${n}</h3><div class="chs"><button class="ch" data-a="esc" data-k="${k}" data-i="-1" aria-pressed="${alto < 0}">Aún no</button>${ids.map((x, i) => `<button class="ch" data-a="esc" data-k="${k}" data-i="${i}" aria-pressed="${alto === i}">${et ? et[i] : co(kilosReto(RETO[x], S.perfil.peso)) + ' kg'}</button>`).join('')}</div></div>`; }).join('');
@@ -513,6 +513,9 @@ const A = {
   extra: () => { const it = sesionExtra(S, hoyISO(), 30).items; it.length ? empieza(it) : avisa('Hoy ya has cubierto todo lo que tocaba. Descansa.'); },
   serie: d => { const it = activa().items[+d.i], k = +d.k; if (it.sets[k] == null) { ponSerie(+d.i, k, it.obj); const q = descansoDe(EJ[it.e]); if (q && it.sets.includes(null)) descanso(q); } else { const a = ui.sel; ui.sel = [+d.i, k]; pintaItem(+d.i); if (a && a[0] !== +d.i) pintaItem(a[0]); } },
   mas: d => ajusta(+d.i, 1), menos: d => ajusta(+d.i, -1), quita: d => ponSerie(+d.i, ui.sel[1], null),
+  /* cambian el valor en el sitio, sin repintar: el botón puede estar mantenido */
+  kilos: d => { const s = activa(), it = s.items[+d.i], ej = EJ[it.e], kg = it.kg || 0; it.kg = +d.s > 0 ? sigueKg(ej, kg) : antesKg(ej, kg); $('#kg' + d.i).value = co(it.kg); guardaPronto(s); },
+  mipeso: d => { const n = limita(Math.round((S.perfil.peso + +d.s) * 2) / 2, 30, 250); S.perfil.peso = n; $('#peso').value = co(n); clearTimeout(A.tp); A.tp = setTimeout(guardaPerfil, 300); },
   cronometrar: d => cronometra(+d.i),
   paracrono: d => { const q = Math.floor((Date.now() - reloj.ini) / 1000), i = +d.i, it = activa().items[i], k = it.sets.indexOf(null); paraReloj(); if (q > 0 && k >= 0) { ponSerie(i, k, q); const r = descansoDe(EJ[it.e]); if (r && it.sets.includes(null)) descanso(r); } },
   masdesc: () => { if (reloj?.fin) reloj.fin.x += 30000; }, paradesc: paraReloj,
@@ -549,7 +552,12 @@ function confirma(b, t, f) { if (b.dataset.ok) return f(); b.dataset.ok = 1; con
 function ajusta(i, d) { const it = activa().items[i], u = EJ[it.e].u, k = ui.sel[1], v = it.sets[k], p = u === 's' && v >= 20 ? 5 : 1; ponSerie(i, k, Math.max(1, v + d * p)); }
 async function espacio() { if (!assets || PRUEBA || MOVIL) return; try { const { usage: u } = await assets.list(); const e = $('#espacio'); if (e) e.textContent = `Se guardan en tu cuenta y solo los ves tú. Vídeos: ${co(u.bytes / 1048576)} de ${Math.round(u.maxBytes / 1048576)} MB.`; } catch { } }
 
+/* Mantener pulsado repite, cada vez más rápido. */
+let rep = null, repetido = false; const paraRep = () => { clearTimeout(rep); rep = null; };
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-rep]'); repetido = false; if (!b) return; let ms = 180; const f = () => { if (!b.isConnected) return paraRep(); repetido = true; A[b.dataset.a](b.dataset, b); ms = Math.max(45, ms * .92); rep = setTimeout(f, ms); }; paraRep(); rep = setTimeout(f, 420); });
+['pointerup', 'pointercancel', 'blur'].forEach(t => addEventListener(t, paraRep)); document.addEventListener('contextmenu', e => { if (e.target.closest('[data-rep]')) e.preventDefault(); });
 document.addEventListener('click', e => {
+  if (repetido) { repetido = false; if (e.target.closest('[data-rep]')) return; }
   const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (subiendo) return; A[b.dataset.a]?.(b.dataset, b); if (b.dataset.a === 'esc' && $('#sabeh')) { const c = $('#sabeh'), y = c.scrollTop; c.innerHTML = bSabe(dominados(S)); c.scrollTop = y; } }
   else if (e.target === $('#hoja') && !subiendo) cierra();
 });

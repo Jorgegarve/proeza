@@ -77,6 +77,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--cinta);margin:0}
 .serie .si{background:var(--col);border-color:var(--col);color:var(--sobre)}.serie .sel{outline:3px solid var(--cinta);outline-offset:2px}
 .paso{display:grid;grid-template-columns:48px 72px 48px;align-items:center;text-align:center;background:var(--campo);border-radius:12px}
 .paso button{height:48px;border:0;background:none;font-size:24px;font-weight:700;cursor:pointer}
+.pkg{grid-template-columns:52px 84px 52px;width:max-content}.pkg input[type=text]{width:84px;padding-inline:4px;border:0;background:none;text-align:center;font-weight:700}[data-rep]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .kg{display:flex;align-items:center;gap:8px}.kg input{width:92px;text-align:center;font-weight:700}
 #reloj{position:fixed;inset:auto 0 calc(62px + var(--abajo));z-index:6;background:var(--ink);color:var(--bg)}
 #reloj .col{display:flex;align-items:center;gap:12px;min-height:60px}#reloj b{font-family:Gabarito,sans-serif;font-size:30px;font-variant-numeric:tabular-nums}

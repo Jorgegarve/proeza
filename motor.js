@@ -74,6 +74,7 @@ const kilosReto = (r, peso) => r.lift ? (r.lift.rel ? redondea(r.lift.v * peso, 
 /* ---------- Doble progresión: primero más repeticiones, luego más peso ---------- */
 const paso = (u, v) => u === 's' ? (v < 20 ? 2 : v < 90 ? 5 : 10) : u === 'm' ? (v < 12 ? 1 : v < 40 ? 2 : 5) : (v < 20 ? 1 : 2);
 const sigueKg = (ej, kg) => (PLACAS[ej.id] || []).find(x => x > kg + 0.4) ?? kg + saltoKg(ej);
+const antesKg = (ej, kg) => { const l = PLACAS[ej.id], x = l && l.filter(v => v < kg - 0.4).pop(); return Math.max(0, x ?? (l ? 0 : kg - saltoKg(ej))); };
 const saltoKg = ej => ej.eq === 'mancuernas' ? 2 : (ej.p === 'ro' || ej.p === 'ca') && ej.id !== 'arr' && ej.id !== 'car' ? 5 : 2.5;
 
 function receta(S, e, meta, have) {
