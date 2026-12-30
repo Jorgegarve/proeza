@@ -22,7 +22,7 @@ let nube = null, assets = null, base = '', arrancada = false;
 /* ---------- Guardado: una escritura a la vez por documento ---------- */
 const colas = {};
 function escribe(ruta, dato) {
-  if (!nube) { try { localStorage.setItem('proeza', JSON.stringify(S)); } catch { if (MOVIL) avisa('El teléfono no deja guardar. Haz una copia desde Perfil.'); } return; }
+  if (!nube) { try { localStorage.setItem('proeza', JSON.stringify(S)); } catch { if (MOVIL) avisa('El teléfono no deja guardar. Haz una copia desde Perfil.'); } if (MOVIL) { MOVIL.nube.toca(); if (!activa()) subePronto(); } return; }
   const q = colas[ruta] || (colas[ruta] = { activo: false });
   q.dato = dato === null ? null : JSON.parse(JSON.stringify(dato)); q.hay = true;
   if (q.activo) return; q.activo = true;
@@ -39,6 +39,30 @@ function escribe(ruta, dato) {
     q.activo = false;
   })();
 }
+/* Copia automática (solo versión instalable): al terminar la sesión, al cambiar el perfil y al abrir. */
+let tNube; const subePronto = (ms = 1200) => { clearTimeout(tNube); tNube = setTimeout(sincroniza, ms); };
+async function sincroniza() {
+  if (!MOVIL?.nube.hay() || !arrancada || !S.perfil.listo) return;
+  const a = await MOVIL.nube.sincroniza(() => S); if (a) aplicaAjuste(a);
+  if (ui.tab === 'perfil' && !activa() && $('#nube')) $('#nube').innerHTML = MOVIL.nube.panel();
+}
+function aplicaAjuste(a) {
+  const p = S.perfil; if (!a?.id || p.ajuste?.id === a.id) return;
+  const x = a.perfil || {}, n = {}, lista = (v, ok) => Array.isArray(v) && v.every(ok), marcas = v => v && typeof v === 'object' && Object.keys(v).every(e => EJ[e] && typeof v[e] === 'object');
+  if (lista(x.dias, d => d >= 0 && d <= 6) && x.dias.length) n.dias = x.dias;
+  if (x.mins >= 20 && x.mins <= 150) n.mins = x.mins;
+  if (MODOS[x.modo]) n.modo = x.modo;
+  if (lista(x.mat, m => MATERIAL[m])) n.mat = x.mat;
+  if (lista(x.evitar, k => PATRONES[k])) n.evitar = x.evitar;
+  if (lista(x.sabe, r => RETO[r])) n.sabe = x.sabe;
+  if (lista(x.foco, r => RETO[r]) && x.foco.length <= 4) n.foco = x.foco;
+  if (/^\d{4}-\d\d-\d\d$/.test(x.ciclo)) n.ciclo = x.ciclo;
+  if (marcas(x.cargas)) n.cargas = { ...p.cargas, ...Object.fromEntries(Object.entries(x.cargas).map(([e, c]) => [e, { kg: c.kg == null ? undefined : +c.kg, reps: +c.reps || undefined, desde: hoyISO() }])) };
+  const antes = {}; for (const k in n) antes[k] = p[k] ?? null;
+  Object.assign(p, n, { ajuste: { id: String(a.id), nota: String(a.nota || 'Plan ajustado.'), fecha: hoyISO(), antes } });
+  guardaPerfil(); if (!activa()) pinta(); avisa('Tu plan tiene un ajuste nuevo.');
+}
+addEventListener('online', () => subePronto(500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) subePronto(500); });
 const guardaPerfil = () => escribe(base + '/perfil', S.perfil);
 const guardaLogro = id => escribe(base + '/perfil/logros/' + id, S.logros[id] || null);
 const guardaSesion = s => escribe(base + '/perfil/sesiones/' + s.id, s);
@@ -256,7 +280,7 @@ function vHoy() {
     : `<h2>${di === hi ? 'Hoy descansas' : DIAS[di] + ': descanso'}</h2><p class="sub">Buen día para salir a correr suave, o para descansar del todo.</p>${di === hi ? '<button class="bt dos todo" data-a="extra">Entrenar igualmente 30 min</button>' : ''}`;
   return `<section class="muro"><div class="col" style="padding-block:18px 10px"><div class="fila entre"><h1>Proeza</h1><button class="bt liso" data-a="tab" data-t="logros" style="color:var(--tinta)">${Object.keys(S.logros).length} de ${RETOS.length}</button></div>
   <div style="max-width:${W}px;margin:10px auto 0">${foco || `<div class="pila" style="padding-block:46px"><h2>Todavía no persigues ningún reto</h2><p>Elige un reto que te haga ilusión y la semana se organiza alrededor.</p><button class="bt" data-a="tab" data-t="retos">Elegir retos</button></div>`}</div></div></section>
-  <div class="hoydos"><div class="col">
+  <div class="hoydos"><div class="col">${S.perfil.ajuste && !S.perfil.ajuste.visto ? `<section class="bloque pila"><h2>Ajuste en tu plan</h2><p>${h(S.perfil.ajuste.nota)}</p><div class="fila ajusta"><button class="bt" data-a="ajusteok">Entendido</button><button class="bt dos" data-a="ajusteno">Deshacer</button></div></section>` : ''}
   <section class="bloque pila"><div class="sem">${w.dias.map(x => `<button data-a="dia" data-d="${x.i}" aria-pressed="${x.i === di}" class="${x.ses.length ? 'hecho' : x.plan ? 'plan' : ''} ${x.i === hi ? 'hoy' : ''}" aria-label="${DIAS[x.i]}${x.ses.length ? ', hecho' : x.plan ? ', toca entrenar' : ', descanso'}"><span>${DIAS[x.i][0] === 'M' && x.i === 2 ? 'X' : DIAS[x.i][0]}</span><i>${deISO(x.fecha).getDate()}</i></button>`).join('')}</div>${vCiclo(w)}${v.sig && ui.sem == null ? '<p>Hoy descansas y esta semana ya no te toca más. Así viene la siguiente.</p>' : ''}${dia}</section>
   <section class="bloque pila"><div class="fila entre ajusta"><h2>${v.sig ? 'La semana que viene' : 'Tu semana entera'}</h2><button class="bt liso" data-a="sem" data-s="${v.sig ? 0 : 1}">${v.sig ? 'Ver esta' : 'Ver la siguiente'}</button></div>${vEntera(w)}</section></div>
   <div class="col">
@@ -343,7 +367,7 @@ function vPerfil() {
   return `<section class="muro"><div class="col" style="padding-block:24px"><h1>Tu entrenamiento</h1><p style="margin-top:6px">Cualquier cambio reorganiza lo que queda de semana.</p></div></section>
   <div class="col"><section class="bloque pila" style="gap:26px">${bSemana(p)}<div class="pila"><h3>Dejar descansar</h3><p class="sub chico">Marca lo que te molesta o no quieras cargar y saldrá de la rutina.</p><div class="chs">${Object.entries(PATRONES).map(([k, x]) => `<button class="ch" data-a="pevi" data-p="${k}" aria-pressed="${(p.evitar || []).includes(k)}">${x.n}</button>`).join('')}</div></div></section>
   <section class="bloque pila"><h2>Retos en ruta</h2>${p.foco.length ? p.foco.map(f => `<div class="fila"><button class="enlace crece" style="border:0" data-a="reto" data-id="${f}">${icono(RETO[f], S.logros[f] ? 'hecho' : 'abierto', { foco: 1 })}<b>${h(RETO[f].n)}</b></button><button class="bt dos" data-a="foco" data-id="${f}">Quitar</button></div>`).join('') : '<p class="sub">Todavía no persigues ninguno.</p>'}<button class="bt dos" data-a="rehacer">Revisar lo que ya me sale</button></section>
-  <section class="bloque pila"><h2>Tus datos</h2><p class="sub" id="espacio">${PRUEBA ? 'Versión de prueba: los datos se quedan en este móvil y pueden borrarse al cerrar. Los vídeos no se guardan.' : MOVIL ? MOVIL.texto(S) : nube ? 'Se guardan en tu cuenta y solo los ves tú.' : 'Sin conexión a tu cuenta: se guardan solo en este navegador y no se pueden subir vídeos.'}</p>${MOVIL ? `<button class="bt tape" data-a="guardacopia">Guardar una copia</button>${MOVIL.botonTraer('Recuperar una copia')}` : ''}<button class="bt dos" data-a="copia">Copiar mis datos</button></section></div>`;
+  <section class="bloque pila"><h2>Tus datos</h2><p class="sub" id="espacio">${PRUEBA ? 'Versión de prueba: los datos se quedan en este móvil y pueden borrarse al cerrar. Los vídeos no se guardan.' : MOVIL ? MOVIL.texto(S) : nube ? 'Se guardan en tu cuenta y solo los ves tú.' : 'Sin conexión a tu cuenta: se guardan solo en este navegador y no se pueden subir vídeos.'}</p>${MOVIL ? `<div id="nube">${MOVIL.nube.panel()}</div><button class="bt dos" data-a="guardacopia">Guardar una copia</button>${MOVIL.botonTraer('Recuperar una copia')}` : ''}<button class="bt dos" data-a="copia">Copiar mis datos</button></section></div>`;
 }
 
 /* ---------- Pintado ---------- */
@@ -548,6 +572,12 @@ const A = {
   borrases: (d, b) => confirma(b, '¿Borrar para siempre?', () => { borraSesion(d.id); cierra(); pinta(); }),
   copia: () => navigator.clipboard.writeText(JSON.stringify(S, null, 1)).then(() => avisa('Copiado. Pégalo donde quieras guardarlo.'), () => avisa('El navegador no deja copiar aquí.')),
   recarga: () => location.reload(),
+  ajusteok: () => { S.perfil.ajuste.visto = 1; delete S.perfil.ajuste.antes; guardaPerfil(); pinta(); },
+  ajusteno: () => { const a = S.perfil.ajuste; Object.assign(S.perfil, a.antes); S.perfil.ajuste = { id: a.id, nota: a.nota, fecha: a.fecha, visto: 1, deshecho: 1 }; guardaPerfil(); pinta(); avisa('Ajuste deshecho.'); },
+  pegaclave: () => { if (!navigator.clipboard?.readText) return avisa('Este navegador no deja pegar con el botón. Usa la casilla.'); navigator.clipboard.readText().then(conectaNube, () => avisa('No he podido leer lo copiado. Usa la casilla.')); },
+  usaclave: () => conectaNube($('#clave').value),
+  subeya: async () => { MOVIL.nube.toca(); avisa('Subiendo…'); await sincroniza(); avisa($('#nube')?.textContent.includes('Todo subido') ? 'Subido.' : 'No se ha podido subir. Mira el motivo en Perfil.'); },
+  sinnube: (d, b) => confirma(b, '¿Dejar de subir tus datos?', () => { MOVIL.nube.desconecta(); pinta(); }),
   guardacopia: () => MOVIL.guarda(S).then(ok => { if (ok) { S.perfil.copia = hoyISO(); guardaPerfil(); pinta(); avisa('Copia guardada.'); } }, () => avisa('No se ha podido guardar. Usa «Copiar mis datos».')),
   local: () => { nube = null; carga(leeLocal()); }
 };
@@ -588,13 +618,22 @@ function sanea(x) {
   ['foco', 'sabe'].forEach(k => p[k] = p[k].filter(i => RETO[i]));
   return { perfil: p, logros: x.logros || {}, sesiones: (x.sesiones || []).map(s => ({ ...s, items: s.items.filter(i => EJ[i.e]) })) };
 }
+async function conectaNube(t) {
+  const k = (t || '').trim(); if (!/^(github_pat_|ghp_)\w{20,}$/.test(k)) return avisa('Lo copiado no parece una clave de GitHub.');
+  avisa('Conectando…');
+  try {
+    let unido; await MOVIL.nube.conecta(k, r => { unido = null; if (!r?.perfil) return S; const { subido, ...d } = r; const m = mezcla(d); return unido = S.perfil.listo ? { ...m, perfil: { ...S.perfil, marcas: { ...r.perfil.marcas, ...S.perfil.marcas } } } : m; });
+    if (unido) { S = sanea(unido); try { localStorage.setItem('proeza', JSON.stringify(S)); } catch { } }
+    pinta(); avisa('Conectado. Tus datos ya están subidos.'); subePronto(300);
+  } catch (e) { avisa(e.message); }
+}
 /* Recuperar una copia no pisa lo que ya hay en el teléfono: suma sesiones y logros, y conserva los retos elegidos. */
 function mezcla(d) {
   if (!S.perfil.listo) return d;
   const ses = new Map((d.sesiones || []).map(s => [s.id, s])); S.sesiones.forEach(s => ses.set(s.id, s));
   return { perfil: { ...d.perfil, foco: S.perfil.foco.length ? S.perfil.foco : d.perfil.foco }, logros: { ...d.logros, ...S.logros }, sesiones: [...ses.values()] };
 }
-function carga(x) { S = sanea(x); arrancada = true; ui.dv = hoyISO(); pinta(!carga.ya); carga.ya = true; ui.volver = 0; }
+function carga(x) { S = sanea(x); arrancada = true; ui.dv = hoyISO(); if (MOVIL) subePronto(400); pinta(!carga.ya); carga.ya = true; ui.volver = 0; }
 
 async function arranca(previo) {
   if (previo && previo.ui) Object.assign(ui, previo.ui, { volver: 1 });

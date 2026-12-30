@@ -81,6 +81,8 @@ function receta(S, e, meta, have) {
   const ej = EJ[e], hi = meta || ej.hi;
   const lo = meta ? Math.min(hi, Math.max(ej.lo, Math.round(meta * 0.4))) : ej.lo;
   const h = historia(S, e).filter(it => !it.desc);   /* la descarga no cuenta para progresar */
+  const cg = (S.perfil.cargas || {})[e];           /* punto de partida corregido a mano: vale hasta que se entrena con él */
+  if (cg && !(h[0] && h[0].fecha >= cg.desde)) return { series: ej.s, obj: limita(cg.reps || lo, 1, hi), kg: ej.u === 'k' ? cg.kg ?? h[0]?.kg ?? null : null, nota: 'Ajustado en tu plan.' };
   if (!h.length) {
     const mk = (S.perfil.marcas || {})[e];
     if (mk && ej.u === 'k') return { series: ej.s, obj: limita(mk.reps, ej.lo, ej.hi), kg: mk.kg, nota: 'Punto de partida según tu registro.' };
