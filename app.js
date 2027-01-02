@@ -275,9 +275,9 @@ function vHoy() {
   const foco = rutas(have, W);
   let dia;
   if (d.ses.length) dia = d.ses.map(s => `<h2>${DIAS[di]}: hecho</h2><p class="sub">${plural(s.items.filter(i => hechos(i).length).length, 'ejercicio', 'ejercicios')}${s.min ? `, ${s.min} min` : ''}</p><div>${s.items.filter(i => hechos(i).length).map(i => `<button class="ej" data-a="ficha" data-e="${i.e}" data-r="${i.r || ''}">${icono(RETO[i.r] || { id: i.e, t: 1, rama: 'fuerza' }, 'abierto')}<span><b>${h(EJ[i.e].n)}</b><span class="sub chico">${i.kg != null ? co(i.kg) + ' kg' : ''}</span></span><span class="cant">${hechos(i).join(' · ')}</span></button>`).join('')}</div>`).join('') + (di === hi ? `<button class="bt dos todo" data-a="extra">Entrenar otra vez hoy</button>` : '');
-  else if (d.plan) dia = `<div class="fila entre"><div><h2>${di === hi ? 'Hoy' : DIAS[di]}</h2><p class="sub">Unos ${d.plan.min} min, ${plural(d.plan.items.length, 'ejercicio', 'ejercicios')}</p></div>${di === hi ? '<button class="bt tape" data-a="empezar">Empezar</button>' : ''}</div><div>${d.plan.items.map(filaEj).join('')}</div>${di !== hi ? `<p class="sub chico">Previsión: se ajusta con lo que entrenes antes.</p><button class="bt dos todo" data-a="adelantar" data-d="${di}">Hacer esta sesión hoy</button>` : ''}`;
-  else dia = di < hi ? `<h2>${DIAS[di]}</h2><p class="sub">${d.toca ? 'No se entrenó. Lo que faltó ya está repartido en los días que quedan.' : 'Día de descanso.'}</p>`
-    : `<h2>${di === hi ? 'Hoy descansas' : DIAS[di] + ': descanso'}</h2><p class="sub">Buen día para salir a correr suave, o para descansar del todo.</p>${di === hi ? '<button class="bt dos todo" data-a="extra">Entrenar igualmente 30 min</button>' : ''}`;
+  else if (d.plan) dia = `<div class="fila entre"><div><h2>${di === hi ? 'Hoy' : DIAS[di]}</h2><p class="sub">Unos ${d.plan.min} min, ${plural(d.plan.items.length, 'ejercicio', 'ejercicios')}${d.usual ? '' : '. Es la sesión que tenías pendiente'}</p></div>${di === hi ? '<button class="bt tape" data-a="empezar">Empezar</button>' : ''}</div><div>${d.plan.items.map(filaEj).join('')}</div>${di !== hi ? `<p class="sub chico">Previsión: se ajusta con lo que entrenes antes.</p><button class="bt dos todo" data-a="adelantar" data-d="${di}">Hacer esta sesión hoy</button>` : ''}`;
+  else dia = di < hi ? `<h2>${DIAS[di]}</h2><p class="sub">${d.usual ? 'No se entrenó.' + (w.dias.some(x => x.plan) ? ' Lo que faltó ya está repartido en los días que quedan.' : '') : 'Día de descanso.'}</p>`
+    : `<h2>${di === hi ? 'Hoy descansas' : DIAS[di] + ': descanso'}</h2><p class="sub">Buen día para salir a correr suave, o para descansar del todo.</p>${di !== hi ? '' : w.dias.some(x => x.plan) ? '<button class="bt todo" data-a="hoysi">Entrenar hoy</button><p class="sub chico">Cuenta como una de las sesiones de la semana y el resto se recoloca.</p><button class="bt liso todo" data-a="extra">Solo 30 min, aparte</button>' : '<button class="bt dos todo" data-a="extra">Entrenar igualmente 30 min</button>'}`;
   return `<section class="muro"><div class="col" style="padding-block:18px 10px"><div class="fila entre"><h1>Proeza</h1><button class="bt liso" data-a="tab" data-t="logros" style="color:var(--tinta)">${Object.keys(S.logros).length} de ${RETOS.length}</button></div>
   <div style="max-width:${W}px;margin:10px auto 0">${foco || `<div class="pila" style="padding-block:46px"><h2>Todavía no persigues ningún reto</h2><p>Elige un reto que te haga ilusión y la semana se organiza alrededor.</p><button class="bt" data-a="tab" data-t="retos">Elegir retos</button></div>`}</div></div></section>
   <div class="hoydos"><div class="col">${S.perfil.ajuste && !S.perfil.ajuste.visto ? `<section class="bloque pila"><h2>Ajuste en tu plan</h2><p>${h(S.perfil.ajuste.nota)}</p><div class="fila ajusta"><button class="bt" data-a="ajusteok">Entendido</button><button class="bt dos" data-a="ajusteno">Deshacer</button></div></section>` : ''}
@@ -340,7 +340,7 @@ function vLogros() {
 
 /* Bloques compartidos por la puesta a punto y el perfil */
 const bSemana = p => `<div class="pila"><h3>Qué pesa más</h3><div class="chs">${Object.entries(MODOS).map(([k, m]) => `<button class="ch" data-a="pmodo" data-m="${k}" aria-pressed="${p.modo === k}">${m.n}</button>`).join('')}</div><p class="sub chico">${MODOS[p.modo].d}</p></div>
-<div class="pila"><h3>Días que entrenas</h3><div class="chs">${DIAS.map((d, i) => `<button class="ch" data-a="pdia" data-d="${i}" aria-pressed="${p.dias.includes(i)}">${d}</button>`).join('')}</div></div>
+<div class="pila"><h3>Días habituales</h3><p class="sub chico">${plural(p.dias.length, 'sesión', 'sesiones')} por semana. Si un día no puedes o lo cambias, la sesión se recoloca sola.</p><div class="chs">${DIAS.map((d, i) => `<button class="ch" data-a="pdia" data-d="${i}" aria-pressed="${p.dias.includes(i)}">${d}</button>`).join('')}</div></div>
 <div class="pila"><h3>Tiempo por sesión</h3><div class="chs">${[30, 45, 60, 75, 90].map(m => `<button class="ch" data-a="pmin" data-m="${m}" aria-pressed="${p.mins === m}">${m} min</button>`).join('')}</div></div>
 <div class="pila"><h3>Piernas</h3><div class="chs"><button class="ch" data-a="ppier" data-v="1" aria-pressed="${!sinPierna(S)}">Entrenarlas</button><button class="ch" data-a="ppier" data-v="" aria-pressed="${sinPierna(S)}">No, ya corro o las hago aparte</button></div></div>
 <div class="pila"><h3>Material a mano</h3><p class="sub chico">Marca solo lo que hay donde entrenas.</p><div class="chs">${Object.entries(MATERIAL).map(([k, n]) => `<button class="ch" data-a="pmat" data-m="${k}" aria-pressed="${p.mat.includes(k)}">${n}</button>`).join('')}</div></div>
@@ -520,8 +520,8 @@ const pausa = i => { const s = activa(), it = s.items[i], t = s.items.filter(x =
 const descansoDe = ej => ej.p === 'fl' ? 0 : ej.p === 'ai' ? 75 : ej.u === 'k' ? (ej.eq === 'maquinas' ? 120 : 150) : ej.p === 'co' || ej.p === 'ag' || ej.p === 'in' ? 60 : ej.u === 'm' ? 90 : 120;
 
 /* ---------- Acciones ---------- */
-function empieza(items) {
-  const f = hoyISO(); const s = { id: f + '-' + Date.now().toString(36), fecha: f, ini: Date.now(), fin: false, items: JSON.parse(JSON.stringify(items)) };
+function empieza(items, extra) {
+  const f = hoyISO(); const s = { id: f + '-' + Date.now().toString(36), fecha: f, ini: Date.now(), fin: false, ...(extra ? { extra: 1 } : {}), items: JSON.parse(JSON.stringify(items)) };
   S.sesiones.push(s); guardaSesion(s); ui.sel = null; ui.dia = null; ui.sem = null; pinta(true); navigator.wakeLock?.request('screen').catch(() => { });
 }
 function ponSerie(i, k, v) {
@@ -539,7 +539,8 @@ const A = {
   filtro: d => { ui.filtro = d.f; pinta(); }, reto: d => hojaReto(d.id), ficha: d => hojaEj(d.e, d.r), cierra, validar: d => hojaValidar(d.id), subir: sube,
   empezar: () => empieza(semana(S, hoyISO()).dias[diaSem(hoyISO())].plan.items),
   adelantar: d => empieza(vistaSemana().w.dias[+d.d].plan.items),
-  extra: () => { const it = sesionExtra(S, hoyISO(), 30).items; it.length ? empieza(it) : avisa('Hoy ya has cubierto todo lo que tocaba. Descansa.'); },
+  hoysi: () => { const p = semana(S, hoyISO(), true).dias[diaSem(hoyISO())].plan; p ? empieza(p.items) : avisa('Hoy ya has cubierto todo lo que tocaba. Descansa.'); },
+  extra: () => { const it = sesionExtra(S, hoyISO(), 30).items; it.length ? empieza(it, 1) : avisa('Hoy ya has cubierto todo lo que tocaba. Descansa.'); },
   serie: d => { const it = activa().items[+d.i], k = +d.k; if (it.sets[k] == null) { ponSerie(+d.i, k, it.obj); const q = pausa(+d.i); if (q) descanso(q); } else { const a = ui.sel; ui.sel = [+d.i, k]; pintaItem(+d.i); if (a && a[0] !== +d.i) pintaItem(a[0]); } },
   mas: d => ajusta(+d.i, 1), menos: d => ajusta(+d.i, -1), quita: d => ponSerie(+d.i, ui.sel[1], null),
   /* cambian el valor en el sitio, sin repintar: el botón puede estar mantenido */

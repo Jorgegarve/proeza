@@ -227,7 +227,7 @@ function generar(S, C, dia, hoy, mins = S.perfil.mins) {
   /* 2. Equilibrio: se rellena con el patrón que más se está quedando atrás esta semana. */
   const agotado = conBase && coreAlto(C.have) && mins >= 45 ? { co: 1 } : {};
   /* cada día se lleva su parte de lo que falta, para no vaciar el final de la semana */
-  const quedan = Math.max(1, S.perfil.dias.filter(x => x >= dia).length), series = () => items.reduce((a, it) => a + (it.por === 'base' ? it.sets.length : 0), 0);
+  const quedan = Math.max(1, (C.dias || S.perfil.dias).filter(x => x >= dia).length), series = () => items.reduce((a, it) => a + (it.por === 'base' ? it.sets.length : 0), 0);
   const cupo = Math.ceil(Object.keys(BASE).reduce((a, p) => a + Math.max(0, C.obj[p] - C.acc[p]), 0) / quedan) + 1;
   for (let guarda = 0; guarda < 30 && resta > 3 && items.length < topeDia; guarda++) {
     const cand = Object.keys(PATRONES).filter(p => C.obj[p] > 0 && !agotado[p]).map(p => {
@@ -266,14 +266,39 @@ function generar(S, C, dia, hoy, mins = S.perfil.mins) {
 /* Siguiente marca de peso a la que lleva un ejercicio de la base. */
 const haciaDe = (e, have) => (RETOS.filter(r => r.lift && r.lift.e === e && abierto(r, have)).sort((a, b) => a.t - b.t)[0] || {}).id || null;
 
+/* Días de esta semana en los que toca entrenar. Lo fijo es cuántas sesiones haces; los días del perfil son los habituales.
+   Si uno se pasa, la sesión va a otro día; si se adelanta, sobra el que peor encaje. hoySi: se entrena hoy aunque no tocara. */
+function reparte(S, hoy, hoySi) {
+  const lun = lunesDe(hoy), hoyI = diaSem(hoy), usual = S.perfil.dias, con = new Set(), cuentan = new Set();
+  terminadas(S).forEach(s => { const i = difDias(s.fecha, lun); if (i >= -1 && i < 7) { con.add(i); if (i >= 0 && !s.extra) cuentan.add(i); } });
+  const n = usual.length - cuentan.size; if (n <= 0) return [];
+  const libres = [0, 1, 2, 3, 4, 5, 6].filter(i => i >= hoyI && !con.has(i)), suyos = libres.filter(i => usual.includes(i)), fijo = hoySi && libres.includes(hoyI);
+  if (suyos.length === n && (!fijo || suyos.includes(hoyI))) return suyos;
+  const racha = ds => { let m = 0, r = 0; for (let i = -1; i <= 7; i++) { r = ds.has(i) ? r + 1 : 0; m = Math.max(m, r); } return m; };
+  const tope = Math.max(2, racha(new Set(usual))), de = suyos.length > n && !fijo ? suyos : libres;
+  for (let k = Math.min(n, de.length); k > 0; k--) {
+    let mejor = null, min = Infinity;
+    for (let b = 1; b < 1 << de.length; b++) {
+      const el = de.filter((_, j) => b >> j & 1); if (el.length !== k || (fijo && !el.includes(hoyI))) continue;
+      const ds = new Set([...con, ...el]); if (usual.includes(0)) ds.add(7);
+      if (k > 1 && racha(ds) > tope) continue;             /* recuperar no compensa encadenar demasiados días */
+      let c = 0; for (const i of ds) if (ds.has(i + 1)) c += usual.includes(i) && usual.includes(i + 1) ? 1 : 3;
+      el.forEach(i => { c += (usual.includes(i) ? 0 : 2) + i * 0.1; });
+      if (c < min) { min = c; mejor = el; }
+    }
+    if (mejor) return mejor;
+  }
+  return [];
+}
+
 /* Semana completa: lo ya entrenado se respeta y lo que queda se recalcula sobre ello. */
-function semana(S, hoy) {
-  const C = contexto(S, hoy), lun = C.lun, hoyI = diaSem(hoy), out = [];
+function semana(S, hoy, hoySi) {
+  const C = contexto(S, hoy), dias = C.dias = reparte(S, hoy, hoySi), lun = C.lun, hoyI = diaSem(hoy), out = [];
   const hecho = { ...C.acc };
   for (let i = 0; i < 7; i++) {
     const fecha = sumaDias(lun, i), ses = terminadas(S).filter(s => s.fecha === fecha);
-    const toca = S.perfil.dias.includes(i);
-    const d = { i, fecha, ses, toca, plan: null };
+    const toca = dias.includes(i), usual = S.perfil.dias.includes(i);
+    const d = { i, fecha, ses, toca, usual, plan: null };
     if (i >= hoyI && toca && !ses.length) { d.plan = generar(S, C, i, hoy); if (!d.plan.items.length) d.plan = null; }
     out.push(d);
   }
@@ -316,4 +341,4 @@ function marcador(S) {
   return { pts, max, n: Object.keys(S.logros).filter(i => RETO[i]).length, total: RETOS.length, ramas };
 }
 
-if (typeof module !== 'undefined') module.exports = { cicloDe, dominados, abierto, frontera, pendientes, camino, receta, avance, listo, contexto, generar, semana, sesionExtra, porGrupos, alternativas, calentamiento, marcador, historia, mejorRM, kilosReto, aISO, deISO, sumaDias, diaSem, lunesDe, difDias };
+if (typeof module !== 'undefined') module.exports = { reparte, cicloDe, dominados, abierto, frontera, pendientes, camino, receta, avance, listo, contexto, generar, semana, sesionExtra, porGrupos, alternativas, calentamiento, marcador, historia, mejorRM, kilosReto, aISO, deISO, sumaDias, diaSem, lunesDe, difDias };
