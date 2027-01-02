@@ -1,5 +1,5 @@
 /* Abre al instante desde la caché y se actualiza por detrás para la próxima vez. */
-const CACHE = 'proeza-7ae40a5b38', BASE = ['./', 'index.html', 'estilo.css', 'datos.js', 'motor.js', 'nube.js', 'app.js', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png', 'icono-180.png'];
+const CACHE = 'proeza-cce054141d', BASE = ['./', 'index.html', 'estilo.css', 'datos.js', 'motor.js', 'nube.js', 'app.js', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png', 'icono-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('proeza-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

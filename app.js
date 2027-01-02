@@ -71,7 +71,7 @@ function vSesion(s) {
     ${!it.sets.includes(null) ? `<div class="pila"><p class="chico">En la última, ¿cuántas repeticiones más habrías podido hacer?</p><div class="fila">${[0, 1, 2, 3].map(r => `<button class="ch crece" data-a="rir" data-i="${i}" data-r="${r}" aria-pressed="${it.rir === r}">${r === 3 ? '3+' : r}</button>`).join('')}</div></div>` : ''}</div>`).join('')}
     ${ui.sel ? vMando(s) : `<button class="bt ya todo gr" data-a="${fin ? 'terminar' : 'otro'}">${fin ? 'Terminar sesión' : 'Siguiente ejercicio'}</button>`}</section>`;
   }).join('')}
-  <section class="b"><button class="bt todo" data-a="terminar">Terminar sesión</button><button class="bt liso" data-a="descartar">Descartar sesión</button></section></div>`;
+  <section class="b">${s.quita?.at(-1)?.sets ? `<button class="bt todo" data-a="recupera">Recuperar ${h(nombre(s.quita.at(-1).e))}</button>` : ''}<button class="bt todo" data-a="terminar">Terminar sesión</button><button class="bt liso" data-a="descartar">Descartar sesión</button></section></div>`;
 }
 const mins = s => Math.max(0, Math.min(240, Math.round((Date.now() - s.ini) / 60000)));
 setInterval(() => { const s = activa(); if (s && $('#min')) $('#min').textContent = mins(s) + ' min'; }, 20000);
@@ -142,14 +142,22 @@ const A = {
   borraserie() { const s = activa(); s.items[ui.sel.i].sets[ui.sel.k] = null; ui.v = null; guarda(); pinta(); },
   rir: d => { activa().items[+d.i].rir = +d.r; guarda(); pinta(); },
   rel: d => { const r = activa()?.reloj; if (r) { r.fin += d.s * 1000; r.de = Math.max(r.de, (r.fin - Date.now()) / 1000); guarda(false); } }, relno() { delete activa()?.reloj; guarda(false); reloj(); },
-  mas(d) { const s = activa(), i = +d.i, it = s.items[i], alt = Object.values(EJ).filter(e => e.m === EJ[it.e].m && e.id !== it.e && !s.items.some(x => x.e === e.id) && !['dom_x', 'pin_p'].includes(e.id)); abre(`<h2>${h(nombre(it.e))}</h2><div class="fila enrolla"><button class="bt" data-a="masserie" data-i="${i}">Añadir serie</button><button class="bt" data-a="menosserie" data-i="${i}">Quitar serie</button>${grupos(s.items).filter(g => g === it.g).length && s.items.filter(x => x.g === it.g).length > 1 ? `<button class="bt" data-a="separa" data-i="${i}">Hacerlo sin alternar</button>` : ''}</div>${hechas(it).length ? '<p class="sub">Para cambiarlo por otro, borra antes sus series.</p>' : `<div><h3>Cambiar por</h3>${alt.map(e => `<button class="lin" data-a="cambia" data-i="${i}" data-e="${h(e.id)}"><b>${h(e.n)}</b><span></span></button>`).join('')}</div>`}`); },
+  mas(d) { const s = activa(), i = +d.i, it = s.items[i], alt = Object.values(EJ).filter(e => e.m === EJ[it.e].m && e.id !== it.e && !s.items.some(x => x.e === e.id) && !['dom_x', 'pin_p'].includes(e.id)); abre(`<h2>${h(nombre(it.e))}</h2><div class="fila enrolla"><button class="bt" data-a="masserie" data-i="${i}">Añadir serie</button><button class="bt" data-a="menosserie" data-i="${i}">Quitar serie</button><button class="bt" data-a="quita" data-i="${i}">${hechas(it).length ? 'Dejarlo aquí' : 'Quitar ejercicio'}</button>${grupos(s.items).filter(g => g === it.g).length && s.items.filter(x => x.g === it.g).length > 1 ? `<button class="bt" data-a="separa" data-i="${i}">Hacerlo sin alternar</button>` : ''}</div><p class="sub chico">Solo cambia la sesión de hoy. Si no lo quieres en la rutina, dímelo en la nota.</p>${hechas(it).length ? '<p class="sub">Para cambiarlo por otro, borra antes sus series.</p>' : `<div><h3>Cambiar por</h3>${alt.map(e => `<button class="lin" data-a="cambia" data-i="${i}" data-e="${h(e.id)}"><b>${h(e.n)}</b><span></span></button>`).join('')}</div>`}`); },
   masserie: d => { activa().items[+d.i].sets.push(null); ui.sel = ui.v = null; guarda(); cierra(); pinta(); },
-  menosserie: d => { const t = activa().items[+d.i].sets; if (t.length < 2) return avisa('Tiene que quedar una serie.'); const k = t.lastIndexOf(null); if (k < 0) return avisa('Están todas hechas. Borra primero una.'); t.splice(k, 1); ui.sel = ui.v = null; guarda(); cierra(); pinta(); },
+  menosserie(d) { const t = activa().items[+d.i].sets; if (t.length < 2 && !t[0]) return this.quita(d); const k = t.lastIndexOf(null); if (k < 0) return avisa('Están todas hechas. Borra primero una.'); t.splice(k, 1); ui.sel = ui.v = null; guarda(); cierra(); pinta(); },
+  /* Sin series hechas se va entero (y se puede recuperar); con alguna, se quitan las que faltan. */
+  quita(d) {
+    const s = activa(), it = s.items[+d.i], n = hechas(it).length;
+    if (!n && s.items.length < 2) return avisa('Es el único que queda. Si no entrenas, descarta la sesión.');
+    if (n) it.sets = hechas(it); else { s.items.splice(+d.i, 1); (s.quita = s.quita || []).push(it); }
+    ui.sel = ui.v = null; guarda(); cierra(); pinta(); avisa(n ? `${nombre(it.e)}: lo dejas en ${plural(n, 'serie', 'series')}.` : `${nombre(it.e)}: quitado de hoy.`);
+  },
+  recupera() { const s = activa(), it = s.quita.pop(); s.items.push(it); ui.g = it.g; ui.sel = ui.v = null; guarda(); pinta(); aAbierto(); },
   separa: d => { const s = activa(), i = +d.i, it = s.items[i], ult = s.items.reduce((a, x, j) => x.g === it.g ? j : a, i); it.g = 'x' + Date.now(); s.items.splice(i, 1); s.items.splice(ult, 0, it); ui.g = ui.sel = ui.v = null; guarda(); cierra(); pinta(); },
   cambia: d => { const s = activa(), a = s.items[+d.i]; s.items[+d.i] = { ...item(S, { e: d.e, g: a.g, lo: a.lo, hi: a.hi, d: a.d, s: a.sets.length }, false), por: a.e }; ui.sel = ui.v = null; guarda(); cierra(); pinta(); },
   terminar: hojaFin, energia: d => { const s = activa(); s.nota = $('#notafin').value; s.energia = +d.v; hojaFin(); },
   fin() {
-    const s = activa(); s.nota = $('#notafin').value.trim(); s.items = s.items.filter(i => hechas(i).length).map(({ prev, pon, resta, nota, aviso, sube, ...i }) => ({ ...i, sets: hechas(i) })); delete s.reloj; bloqueo?.release?.().catch(() => { });
+    const s = activa(); s.nota = $('#notafin').value.trim(); s.items = s.items.filter(i => hechas(i).length).map(({ prev, pon, resta, nota, aviso, sube, ...i }) => ({ ...i, sets: hechas(i) })); if (s.quita) s.quita = s.quita.map(i => i.e || i); delete s.reloj; bloqueo?.release?.().catch(() => { });
     if (!s.items.length) { S.sesiones = S.sesiones.filter(x => x !== s); guarda(); cierra(); pinta(true); return avisa('No había series. No se guarda.'); }
     s.min = s.min || mins(s); s.fin = true; ui.tab = 'hoy'; guarda(); pinta(true); abre(resumen(s));
   },
